@@ -48,10 +48,22 @@ const PhotoSchema = new Schema({
   date: { type: Date, default: Date.now }
 }, { timestamps: true });
 
+const PeriodCycleSchema = new Schema({
+  user: { type: String, required: true },
+  startDate: { type: Date, required: true },
+  endDate: { type: Date, default: null },
+  symptoms: [{
+    date: { type: Date, required: true },
+    types: [{ type: String }]
+  }],
+  flow: { type: String, enum: ['spotting', 'light', 'medium', 'heavy'], default: 'medium' }
+}, { timestamps: true });
+
 // Force remove models if they exist to refresh schema in development
 if (models.Journal) delete models.Journal;
 if (models.Mood) delete models.Mood;
 if (models.Photo) delete models.Photo;
+if (models.PeriodCycle) delete models.PeriodCycle;
 
 export const Journal = models.Journal || model("Journal", JournalSchema);
 export const Mood = model("Mood", MoodSchema);
@@ -59,3 +71,4 @@ export const Message = models.Message || model("Message", MessageSchema);
 export const Reminder = models.Reminder || model("Reminder", ReminderSchema);
 export const User = models.User || model("User", UserSchema);
 export const Photo = model("Photo", PhotoSchema);
+export const PeriodCycle = model("PeriodCycle", PeriodCycleSchema);

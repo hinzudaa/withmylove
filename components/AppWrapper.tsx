@@ -87,7 +87,7 @@ export default function AppWrapper({ children }: { children: React.ReactNode }) 
       </main>
 
       {/* Navigation */}
-      <BottomNav />
+      <BottomNav user={user} />
 
       {/* Atmospheric Elements */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
