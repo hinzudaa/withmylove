@@ -524,10 +524,10 @@ export default function PeriodTracker() {
 
         <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2 border-t border-gray-50">
           {[
-            { color: "bg-rose-400", label: "Period" },
-            { color: "bg-rose-100 border-2 border-dashed border-rose-300", label: "Predicted" },
-            { color: "bg-emerald-100", label: "Fertile" },
-            { color: "bg-violet-400", label: "Ovulation" },
+            { color: "bg-rose-400", label: "Сарын тэмдэг (Цус гарч байгаа өдрүүд)" },
+            { color: "bg-rose-100 border-2 border-dashed border-rose-300", label: "Дараагийн сарын тэмдэгийн таамаглал (Өмнөх мөчлөгүүдийн дундаж дээр үндэслэн дараагийн сарын тэмдэг ирэх өдөр)" },
+            { color: "bg-emerald-100", label: "Үр тогтох боломжтой өдрүүд (Өндгөвч гарахаас 5 өдрийн өмнөөс 1 өдрийн дараа хүртэл)" },
+            { color: "bg-violet-400", label: "Өндгөвч гарах өдөр (Мөчлөгийн дунд үе буюу дараагийн сарын тэмдгээс 14 хоногийн өмнө)" },
           ].map(({ color, label }) => (
             <div key={label} className="flex items-center gap-1.5">
               <div className={cn("w-3 h-3 rounded-md", color)} />
