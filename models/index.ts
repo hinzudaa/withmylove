@@ -54,7 +54,9 @@ const PeriodCycleSchema = new Schema({
   endDate: { type: Date, default: null },
   symptoms: [{
     date: { type: Date, required: true },
-    types: [{ type: String }]
+    types: [{ type: String }],
+    flow: { type: String, enum: ['spotting', 'light', 'medium', 'heavy'] },
+    note: { type: String, default: '' }
   }],
   flow: { type: String, enum: ['spotting', 'light', 'medium', 'heavy'], default: 'medium' }
 }, { timestamps: true });

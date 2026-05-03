@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Droplets, ChevronLeft, ChevronRight, Plus, X, Check,
-  Sparkles, Activity, Heart, Flower2
+  Activity, Heart, Flower2, FileText
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import useSWR from "swr";
@@ -15,7 +15,7 @@ import {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-interface Symptom { date: string; types: string[] }
+interface Symptom { date: string; types: string[]; flow?: string; note?: string }
 interface PeriodCycle {
   _id: string;
   user: string;
@@ -48,6 +48,59 @@ const FLOW_LABELS: Record<string, string> = {
   light: "Light",
   medium: "Medium",
   heavy: "Heavy",
+};
+
+const PHASE_TIPS: Record<string, { emoji: string; tips: string[]; nutrition: string; movement: string }> = {
+  Menstrual: {
+    emoji: "🌹",
+    tips: [
+      "Rest more — your energy is naturally lower right now",
+      "Heat helps with cramps, try a heating pad or warm bath",
+      "Stay hydrated and reduce salty, processed foods",
+    ],
+    nutrition: "Iron-rich foods help replenish what you lose: spinach, lentils, dark chocolate",
+    movement: "Gentle walks, restorative yoga, or stretching — skip intense cardio",
+  },
+  Follicular: {
+    emoji: "🌱",
+    tips: [
+      "Energy and mood are rising as estrogen builds",
+      "Great time to start new projects or tackle difficult tasks",
+      "Your metabolism is efficient — you may feel lighter",
+    ],
+    nutrition: "Fermented foods support estrogen balance: yogurt, kimchi, sauerkraut",
+    movement: "Strength training or trying a new workout class — your body is ready",
+  },
+  "Fertile Window": {
+    emoji: "✨",
+    tips: [
+      "Cervical mucus becomes clearer and more stretchy",
+      "You may feel more sociable, confident, and creative",
+      "Heightened intuition — trust your instincts this week",
+    ],
+    nutrition: "Zinc supports healthy ovulation: pumpkin seeds, chickpeas, cashews",
+    movement: "Channel peak energy into HIIT, dance, or any workout you love",
+  },
+  Ovulation: {
+    emoji: "🌸",
+    tips: [
+      "Estrogen peaks today — you may feel your absolute best",
+      "Most fertile day of your cycle",
+      "Communication and social connection feel effortless",
+    ],
+    nutrition: "Antioxidant-rich foods protect the egg: berries, leafy greens, dark chocolate",
+    movement: "High-intensity workouts, group classes — energy is at its peak",
+  },
+  Luteal: {
+    emoji: "🍂",
+    tips: [
+      "Progesterone rises — it's normal to feel more tired or emotional",
+      "PMS symptoms often appear in the last week of this phase",
+      "Prioritize sleep, reduce caffeine, and be kind to yourself",
+    ],
+    nutrition: "Magnesium eases mood and bloating: almonds, avocado, dark chocolate",
+    movement: "Moderate cardio, pilates, or swimming — listen to your body",
+  },
 };
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
@@ -86,34 +139,29 @@ function getDayPhase(
   const d = startOfDay(date);
   const today = startOfDay(new Date());
 
-  // Confirmed period days
   for (const cycle of cycles) {
     const start = startOfDay(new Date(cycle.startDate));
     const end = cycle.endDate
       ? startOfDay(new Date(cycle.endDate))
-      : startOfDay(new Date()); // ongoing: up to today
+      : startOfDay(new Date());
     if (!isBefore(d, start) && !isAfter(d, end)) return "period";
   }
 
   if (cycles.length === 0) return isSameDay(d, today) ? "today" : "none";
 
   const lastStart = startOfDay(new Date(cycles[0].startDate));
-
-  // Calculate which cycle iteration this date falls in
   const daysSince = differenceInDays(d, lastStart);
   if (daysSince < 0) return "none";
 
   const cycleNum = Math.floor(daysSince / avgCycleLength);
-  const cycleDay = (daysSince % avgCycleLength) + 1; // 1-indexed
+  const cycleDay = (daysSince % avgCycleLength) + 1;
 
   if (cycleNum === 0) {
-    // Current cycle — only show fertile/ovulation predictions
     const ovulationCycleDay = avgCycleLength - 14;
     if (cycleDay === ovulationCycleDay) return "ovulation";
     if (cycleDay >= ovulationCycleDay - 5 && cycleDay <= ovulationCycleDay + 1) return "fertile";
     return isSameDay(d, today) ? "today" : "none";
   } else {
-    // Future cycles — show predictions
     if (cycleDay <= avgPeriodDays) return "predicted";
     const ovulationCycleDay = avgCycleLength - 14;
     if (cycleDay === ovulationCycleDay) return "ovulation";
@@ -177,6 +225,8 @@ export default function PeriodTracker() {
   const [showLogModal, setShowLogModal] = useState<"period" | "symptoms" | null>(null);
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [selectedFlow, setSelectedFlow] = useState<string>("medium");
+  const [dailyFlow, setDailyFlow] = useState<string>("");
+  const [dailyNote, setDailyNote] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
 
   const { data: rawCycles, isLoading, mutate } = useSWR<PeriodCycle[]>("/api/period", fetcher, {
@@ -205,21 +255,19 @@ export default function PeriodTracker() {
       ? getPhaseInfo(cycleDay, avgCycleLength, avgPeriodDays)
       : null;
 
-  // Today's symptoms on the most recent cycle
-  const todaySymptoms: string[] = (() => {
-    if (!lastCycle) return [];
-    const entry = lastCycle.symptoms.find((s) => {
-      const d = startOfDay(new Date(s.date));
-      return isSameDay(d, today);
-    });
-    return entry?.types ?? [];
+  const todayEntry: Symptom | undefined = (() => {
+    if (!lastCycle) return undefined;
+    return lastCycle.symptoms.find((s) => isSameDay(startOfDay(new Date(s.date)), today));
   })();
+  const todaySymptoms: string[] = todayEntry?.types ?? [];
+  const todayNote: string = todayEntry?.note ?? "";
+  const todayDailyFlow: string = todayEntry?.flow ?? "";
 
   // Calendar
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
   const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
-  const startDow = getDay(monthStart); // 0=Sun
+  const startDow = getDay(monthStart);
   const calendarCells: (Date | null)[] = [
     ...Array(startDow).fill(null),
     ...days,
@@ -262,11 +310,18 @@ export default function PeriodTracker() {
       await fetch("/api/period", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "symptoms", symptoms: selectedSymptoms }),
+        body: JSON.stringify({
+          action: "symptoms",
+          symptoms: selectedSymptoms,
+          note: dailyNote,
+          flow: dailyFlow || undefined,
+        }),
       });
       await mutate();
       setShowLogModal(null);
       setSelectedSymptoms([]);
+      setDailyNote("");
+      setDailyFlow("");
     } finally {
       setIsSaving(false);
     }
@@ -277,6 +332,13 @@ export default function PeriodTracker() {
       prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
     );
   };
+
+  function openSymptomsModal() {
+    setSelectedSymptoms(todaySymptoms);
+    setDailyNote(todayNote);
+    setDailyFlow(todayDailyFlow);
+    setShowLogModal("symptoms");
+  }
 
   return (
     <div className="flex flex-col gap-8 py-10 pb-36 max-w-lg mx-auto">
@@ -400,14 +462,11 @@ export default function PeriodTracker() {
             </button>
           )}
           <button
-            onClick={() => {
-              setSelectedSymptoms(todaySymptoms);
-              setShowLogModal("symptoms");
-            }}
+            onClick={openSymptomsModal}
             className="flex-1 glass-button rounded-[1.5rem] py-4 flex items-center justify-center gap-2 font-bold text-sm text-gray-600 hover:bg-white/80 transition-colors"
           >
             <Plus size={16} />
-            Log Symptoms
+            Log Today
           </button>
         </motion.div>
       )}
@@ -419,7 +478,6 @@ export default function PeriodTracker() {
         transition={{ delay: 0.2 }}
         className="glass-card rounded-[2.5rem] p-6 space-y-4"
       >
-        {/* Month navigation */}
         <div className="flex items-center justify-between">
           <button
             onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
@@ -438,7 +496,6 @@ export default function PeriodTracker() {
           </button>
         </div>
 
-        {/* Day of week headers */}
         <div className="grid grid-cols-7 gap-1 mb-1">
           {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
             <div key={d} className="text-center text-[10px] font-black text-gray-300 uppercase tracking-wider py-1">
@@ -447,7 +504,6 @@ export default function PeriodTracker() {
           ))}
         </div>
 
-        {/* Calendar grid */}
         <div className="grid grid-cols-7 gap-1">
           {calendarCells.map((date, i) => {
             if (!date) return <div key={`empty-${i}`} />;
@@ -466,7 +522,6 @@ export default function PeriodTracker() {
           })}
         </div>
 
-        {/* Legend */}
         <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2 border-t border-gray-50">
           {[
             { color: "bg-rose-400", label: "Period" },
@@ -504,28 +559,82 @@ export default function PeriodTracker() {
         </motion.div>
       )}
 
-      {/* Today's Symptoms */}
-      {todaySymptoms.length > 0 && (
+      {/* Phase Guide */}
+      {phaseInfo && PHASE_TIPS[phaseInfo.phase] && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.28 }}
+          className="glass-card rounded-[2.5rem] p-6 space-y-4"
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">{PHASE_TIPS[phaseInfo.phase].emoji}</span>
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-400">Phase Guide</p>
+              <p className="font-black text-gray-700 tracking-tight">{phaseInfo.phase}</p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {PHASE_TIPS[phaseInfo.phase].tips.map((tip, i) => (
+              <div key={i} className="flex items-start gap-2.5">
+                <div className="w-1.5 h-1.5 rounded-full bg-rose-300 mt-1.5 shrink-0" />
+                <p className="text-xs text-gray-600 font-medium leading-relaxed">{tip}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className="bg-rose-50/80 rounded-2xl p-3 space-y-1">
+              <p className="text-[9px] font-black uppercase tracking-wider text-rose-400">Nutrition</p>
+              <p className="text-[11px] text-gray-600 leading-relaxed">{PHASE_TIPS[phaseInfo.phase].nutrition}</p>
+            </div>
+            <div className="bg-sky-50/80 rounded-2xl p-3 space-y-1">
+              <p className="text-[9px] font-black uppercase tracking-wider text-sky-400">Movement</p>
+              <p className="text-[11px] text-gray-600 leading-relaxed">{PHASE_TIPS[phaseInfo.phase].movement}</p>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Today's Log */}
+      {(todaySymptoms.length > 0 || todayNote || todayDailyFlow) && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
           className="glass-card rounded-[2.5rem] p-6 space-y-3"
         >
-          <div className="flex items-center gap-2">
-            <Sparkles size={14} className="text-rose-300" />
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-400">Today&apos;s Symptoms</p>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <FileText size={14} className="text-rose-300" />
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-400">Today&apos;s Log</p>
+            </div>
+            {todayDailyFlow && (
+              <span className="text-[10px] font-black px-2 py-1 bg-rose-50 text-rose-500 rounded-full border border-rose-100">
+                {FLOW_LABELS[todayDailyFlow]} flow
+              </span>
+            )}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {todaySymptoms.map((id) => {
-              const s = SYMPTOMS.find((s) => s.id === id);
-              return s ? (
-                <span key={id} className="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-50 rounded-full text-xs font-bold text-rose-600 border border-rose-100">
-                  {s.emoji} {s.label}
-                </span>
-              ) : null;
-            })}
-          </div>
+
+          {todaySymptoms.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {todaySymptoms.map((id) => {
+                const s = SYMPTOMS.find((s) => s.id === id);
+                return s ? (
+                  <span key={id} className="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-50 rounded-full text-xs font-bold text-rose-600 border border-rose-100">
+                    {s.emoji} {s.label}
+                  </span>
+                ) : null;
+              })}
+            </div>
+          )}
+
+          {todayNote && (
+            <p className="text-sm text-gray-500 font-medium leading-relaxed border-t border-gray-50 pt-3">
+              {todayNote}
+            </p>
+          )}
         </motion.div>
       )}
 
@@ -607,7 +716,7 @@ export default function PeriodTracker() {
               </div>
 
               <div className="space-y-3">
-                <p className="text-xs font-black uppercase tracking-widest text-gray-400">Flow Intensity</p>
+                <p className="text-xs font-black uppercase tracking-widest text-gray-400">Flow Today</p>
                 <div className="grid grid-cols-4 gap-2">
                   {(["spotting", "light", "medium", "heavy"] as const).map((f) => (
                     <button
@@ -657,34 +766,73 @@ export default function PeriodTracker() {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 80, opacity: 0 }}
               transition={{ type: "spring", stiffness: 300, damping: 30 }}
-              className="glass-card rounded-[3rem] p-8 w-full max-w-md space-y-6"
+              className="glass-card rounded-[3rem] p-8 w-full max-w-md space-y-6 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex justify-between items-center">
-                <h3 className="text-2xl font-black tracking-tighter text-gray-800">Log Symptoms</h3>
+                <h3 className="text-2xl font-black tracking-tighter text-gray-800">Log Today</h3>
                 <button onClick={() => setShowLogModal(null)} className="p-2 rounded-xl hover:bg-gray-100 text-gray-400">
                   <X size={20} />
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                {SYMPTOMS.map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => toggleSymptom(s.id)}
-                    className={cn(
-                      "flex items-center gap-2 p-3 rounded-2xl text-sm font-bold transition-all border-2",
-                      selectedSymptoms.includes(s.id)
-                        ? "bg-rose-50 text-rose-600 border-rose-200 shadow-sm"
-                        : "bg-white/60 text-gray-500 border-transparent hover:border-rose-100"
-                    )}
-                  >
-                    <span>{s.emoji}</span>
-                    <span className="text-xs">{s.label}</span>
-                    {selectedSymptoms.includes(s.id) && (
-                      <Check size={12} className="ml-auto text-rose-400" />
-                    )}
-                  </button>
-                ))}
+              {/* Daily flow — only during period */}
+              {isInPeriod && (
+                <div className="space-y-3">
+                  <p className="text-xs font-black uppercase tracking-widest text-gray-400">Today&apos;s Flow</p>
+                  <div className="grid grid-cols-4 gap-2">
+                    {(["spotting", "light", "medium", "heavy"] as const).map((f) => (
+                      <button
+                        key={f}
+                        onClick={() => setDailyFlow((prev) => prev === f ? "" : f)}
+                        className={cn(
+                          "py-2.5 rounded-2xl text-xs font-bold transition-all border-2",
+                          dailyFlow === f
+                            ? "bg-rose-400 text-white border-rose-400 shadow-md"
+                            : "bg-white/60 text-gray-500 border-transparent hover:border-rose-200"
+                        )}
+                      >
+                        {FLOW_LABELS[f]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Symptoms */}
+              <div className="space-y-3">
+                <p className="text-xs font-black uppercase tracking-widest text-gray-400">Symptoms</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {SYMPTOMS.map((s) => (
+                    <button
+                      key={s.id}
+                      onClick={() => toggleSymptom(s.id)}
+                      className={cn(
+                        "flex items-center gap-2 p-3 rounded-2xl text-sm font-bold transition-all border-2",
+                        selectedSymptoms.includes(s.id)
+                          ? "bg-rose-50 text-rose-600 border-rose-200 shadow-sm"
+                          : "bg-white/60 text-gray-500 border-transparent hover:border-rose-100"
+                      )}
+                    >
+                      <span>{s.emoji}</span>
+                      <span className="text-xs">{s.label}</span>
+                      {selectedSymptoms.includes(s.id) && (
+                        <Check size={12} className="ml-auto text-rose-400" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Note */}
+              <div className="space-y-3">
+                <p className="text-xs font-black uppercase tracking-widest text-gray-400">Note</p>
+                <textarea
+                  value={dailyNote}
+                  onChange={(e) => setDailyNote(e.target.value)}
+                  placeholder="How are you feeling today?"
+                  rows={3}
+                  className="w-full bg-white/60 border-2 border-transparent focus:border-rose-200 rounded-2xl px-4 py-3 text-sm text-gray-700 placeholder:text-gray-300 resize-none outline-none transition-colors"
+                />
               </div>
 
               <button
@@ -697,7 +845,7 @@ export default function PeriodTracker() {
                 ) : (
                   <>
                     <Check size={18} />
-                    Save Symptoms
+                    Save Log
                   </>
                 )}
               </button>

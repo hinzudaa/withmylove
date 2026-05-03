@@ -51,14 +51,20 @@ export async function POST(request: Request) {
       targetDate.setHours(0, 0, 0, 0);
 
       // Replace symptoms for this date if they exist
-      cycle.symptoms = cycle.symptoms.filter((s: { date: Date; types: string[] }) => {
+      const kept = cycle.symptoms.filter((s: { date: Date; types: string[] }) => {
         const d = new Date(s.date);
         d.setHours(0, 0, 0, 0);
         return d.getTime() !== targetDate.getTime();
       });
+      cycle.symptoms.splice(0, cycle.symptoms.length, ...kept);
 
-      if (body.symptoms && body.symptoms.length > 0) {
-        cycle.symptoms.push({ date: targetDate, types: body.symptoms });
+      if ((body.symptoms && body.symptoms.length > 0) || body.note?.trim() || body.flow) {
+        cycle.symptoms.push({
+          date: targetDate,
+          types: body.symptoms || [],
+          ...(body.note?.trim() && { note: body.note.trim() }),
+          ...(body.flow && { flow: body.flow }),
+        });
       }
 
       await cycle.save();

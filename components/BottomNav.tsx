@@ -43,7 +43,6 @@ function NavItem({ icon: Icon, label, href, isActive, accent }: NavItemProps) {
 
 export default function BottomNav({ user }: { user?: string | null }) {
   const pathname = usePathname();
-  const isTushig = user === "tushig";
 
   return (
     <nav className="fixed bottom-6 left-1/2 -translate-x-1/2 w-[95%] max-w-md glass-card rounded-3xl py-4 px-4 flex justify-between items-center z-50">
@@ -52,17 +51,13 @@ export default function BottomNav({ user }: { user?: string | null }) {
       <NavItem icon={Smile} label="Mood" href="/mood" isActive={pathname === "/mood"} />
       <NavItem icon={MessageCircleHeart} label="Love" href="/love" isActive={pathname === "/love"} />
       <NavItem icon={Calendar} label="Dates" href="/dates" isActive={pathname === "/dates"} />
-      {isTushig ? (
-        <NavItem
-          icon={Droplets}
-          label="Cycle"
-          href="/period"
-          isActive={pathname === "/period"}
-          accent
-        />
-      ) : (
-        []
-      )}
+      <NavItem
+        icon={Droplets}
+        label="Cycle"
+        href="/period"
+        isActive={pathname === "/period"}
+        accent
+      />
     </nav>
   );
 }
