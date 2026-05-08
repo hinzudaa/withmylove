@@ -1,14 +1,10 @@
 "use client";
 
 import MoodTracker from "@/components/MoodTracker";
-import useSWR from "swr";
-
-const USER_KEY = "couple-user";
+import { useUser } from "@/lib/useUser";
 
 export default function MoodPage() {
-  const { data: user } = useSWR(USER_KEY);
-  
+  const user = useUser();
   if (!user) return null;
-
   return <MoodTracker user={user} key={user} />;
 }

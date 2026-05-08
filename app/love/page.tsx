@@ -1,14 +1,10 @@
 "use client";
 
 import SurpriseMessage from "@/components/SurpriseMessage";
-import useSWR from "swr";
-
-const USER_KEY = "couple-user";
+import { useUser } from "@/lib/useUser";
 
 export default function LovePage() {
-  const { data: user } = useSWR(USER_KEY);
-  
+  const user = useUser();
   if (!user) return null;
-
   return <SurpriseMessage user={user} />;
 }

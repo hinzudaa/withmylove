@@ -8,19 +8,14 @@ import Login from "@/components/Login";
 import useSWR, { mutate as globalMutate } from "swr";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-
+import { USER_KEY } from "@/lib/useUser";
 
 const subscribe = () => () => { };
-const USER_KEY = "couple-user";
+const userFetcher = () => typeof window !== "undefined" ? localStorage.getItem(USER_KEY) : null;
 
 export default function AppWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { data: user } = useSWR(USER_KEY, () => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem(USER_KEY);
-    }
-    return null;
-  });
+  const { data: user } = useSWR(USER_KEY, userFetcher, { revalidateOnFocus: false });
 
   const isClient = useSyncExternalStore(
     subscribe,
