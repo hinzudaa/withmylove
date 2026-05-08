@@ -256,7 +256,7 @@ export default function LocationShare({ user }: { user: string }) {
           ) : sharing ? (
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white/95 backdrop-blur-sm rounded-full shadow-md border border-green-100">
               <div className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
-              <span className="text-[11px] font-black text-green-600">Байршлаж байна</span>
+              <span className="text-[11px] font-black text-green-600">Хуваалцаж байна</span>
             </div>
           ) : (
             <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white/95 backdrop-blur-sm rounded-full shadow-md">

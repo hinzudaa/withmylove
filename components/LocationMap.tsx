@@ -39,7 +39,7 @@ const USER_COLORS: Record<string, { bg: string; border: string }> = {
 };
 
 const USER_NAMES: Record<string, string> = {
-  tushig: "Тушиг",
+  tushig: "Түшиг",
   anujin: "Анужин",
 };
 
