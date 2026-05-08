@@ -75,12 +75,15 @@ export async function PUT(request: Request) {
     if (!entry.likes) entry.likes = [];
     if (!entry.dislikes) entry.dislikes = [];
 
+    let justLiked = false;
+
     if (type === "like") {
       if (entry.likes.includes(user)) {
         entry.likes = entry.likes.filter((u: string) => u !== user);
       } else {
         entry.likes.push(user);
         entry.dislikes = entry.dislikes.filter((u: string) => u !== user);
+        justLiked = true;
       }
     } else if (type === "dislike") {
       if (entry.dislikes.includes(user)) {
@@ -92,6 +95,24 @@ export async function PUT(request: Request) {
     }
 
     await entry.save();
+
+    // Push notification to author when someone else likes their entry
+    if (justLiked && entry.author !== user) {
+      const senderName = user === "tushig" ? "Түшиг" : "Анужин";
+      const preview = entry.title?.slice(0, 30) ?? "тэмдэглэл";
+      try {
+        await fetch(`${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/api/push/notify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            toUser: entry.author,
+            title: `❤️ ${senderName} таны тэмдэглэлд дурлалаа`,
+            body: preview,
+          }),
+        });
+      } catch { /* non-critical */ }
+    }
+
     return NextResponse.json(entry);
   } catch (err: any) {
     console.error("Journal Reaction Error:", err);
