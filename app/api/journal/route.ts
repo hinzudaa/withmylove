@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import { Journal } from "@/models";
+import { sendPush } from "@/lib/push";
 
 export async function GET() {
   try {
@@ -100,17 +101,7 @@ export async function PUT(request: Request) {
     if (justLiked && entry.author !== user) {
       const senderName = user === "tushig" ? "Түшиг" : "Анужин";
       const preview = entry.title?.slice(0, 30) ?? "тэмдэглэл";
-      try {
-        await fetch(`${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/api/push/notify`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            toUser: entry.author,
-            title: `❤️ ${senderName} таны тэмдэглэлд дурлалаа`,
-            body: preview,
-          }),
-        });
-      } catch { /* non-critical */ }
+      await sendPush(entry.author, `❤️ ${senderName} таны тэмдэглэлд дурлалаа`, preview);
     }
 
     return NextResponse.json(entry);

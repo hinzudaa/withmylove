@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import { Location, Place, LocationHistory } from "@/models";
 import { differenceInMinutes } from "date-fns";
+import { sendPush } from "@/lib/push";
 
 function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number) {
   const R = 6371000;
@@ -90,17 +91,7 @@ export async function POST(request: Request) {
     if (matchedPlace && placeChanged) {
       const partner = user === "tushig" ? "anujin" : "tushig";
       const senderName = user === "tushig" ? "Түшиг" : "Анужин";
-      try {
-        await fetch(`${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/api/push/notify`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            toUser: partner,
-            title: `${matchedPlace.emoji} ${senderName} ирлээ`,
-            body: `${senderName} ${matchedPlace.name}-д ирлээ`,
-          }),
-        });
-      } catch { /* non-critical */ }
+      await sendPush(partner, `${matchedPlace.emoji} ${senderName} ирлээ`, `${senderName} ${matchedPlace.name}-д ирлээ`);
     }
 
     return NextResponse.json(updated);
