@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     await PushSub.findOneAndUpdate(
       { user },
       { subscription },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
     return NextResponse.json({ ok: true });
   } catch {

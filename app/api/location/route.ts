@@ -84,7 +84,7 @@ export async function POST(request: Request) {
     const updated = await Location.findOneAndUpdate(
       { user },
       { lat, lng, accuracy, speed: speed ?? null, placeName: matchedPlace?.name ?? null, placeEmoji: matchedPlace?.emoji ?? null, arrivedAt },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
 
     // ── Push notification on arrival ───────────────────────────────────

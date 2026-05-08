@@ -36,7 +36,7 @@ export async function POST(request: Request) {
       const cycle = await PeriodCycle.findOneAndUpdate(
         { _id: body.cycleId, user: "tushig" },
         { endDate: body.endDate ? new Date(body.endDate) : new Date() },
-        { new: true }
+        { returnDocument: "after" }
       );
       if (!cycle) return NextResponse.json({ error: "Cycle not found" }, { status: 404 });
       return NextResponse.json(cycle);
