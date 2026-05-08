@@ -38,8 +38,8 @@ const USER_COLORS: Record<string, { bg: string; border: string }> = {
 };
 
 const USER_NAMES: Record<string, string> = {
-  tushig: "Тушиг",
-  anujin: "Ануужин",
+  tushig: "Түшиг",
+  anujin: "Анужин",
 };
 
 function makeUserIcon(user: string, isMe: boolean, L: typeof import("leaflet")) {
