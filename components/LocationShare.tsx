@@ -20,6 +20,7 @@ interface LocationEntry {
   lat: number;
   lng: number;
   accuracy?: number;
+  speed?: number | null;
   placeName?: string | null;
   placeEmoji?: string | null;
   arrivedAt?: string | null;
@@ -65,6 +66,14 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
 function formatDist(km: number) {
   if (km < 1) return `${Math.round(km * 1000)} м`;
   return `${km.toFixed(1)} км`;
+}
+
+function formatSpeed(speedMs: number | null | undefined) {
+  if (!speedMs || speedMs < 0.5) return null;
+  const kmh = Math.round(speedMs * 3.6);
+  if (kmh < 8) return { emoji: "🚶", label: `${kmh} км/ц` };
+  if (kmh < 25) return { emoji: "🚴", label: `${kmh} км/ц` };
+  return { emoji: "🚗", label: `${kmh} км/ц` };
 }
 
 function formatTimeAtPlace(arrivedAt: string) {
@@ -130,14 +139,14 @@ export default function LocationShare({ user }: { user: string }) {
   }, []);
 
   const pushLocation = useCallback(
-    async (lat: number, lng: number, accuracy: number) => {
+    async (lat: number, lng: number, accuracy: number, speed?: number | null) => {
       setPosting(true);
       setCurrentPos({ lat, lng });
       try {
         await fetch("/api/location", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user, lat, lng, accuracy }),
+          body: JSON.stringify({ user, lat, lng, accuracy, speed: speed ?? null }),
         });
         await mutateLoc();
       } finally {
@@ -151,11 +160,11 @@ export default function LocationShare({ user }: { user: string }) {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        pushLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+        pushLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.coords.speed);
         setSharing(true);
         setPermDenied(false);
         watchIdRef.current = navigator.geolocation.watchPosition(
-          (p) => pushLocation(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
+          (p) => pushLocation(p.coords.latitude, p.coords.longitude, p.coords.accuracy, p.coords.speed),
           () => { },
           { enableHighAccuracy: true, maximumAge: 15000 }
         );
@@ -349,6 +358,14 @@ export default function LocationShare({ user }: { user: string }) {
                       {formatDistanceToNow(new Date(loc.updatedAt), { addSuffix: true })}
                     </p>
                   )}
+                  {(() => {
+                    const spd = formatSpeed(loc?.speed);
+                    return spd ? (
+                      <p className="text-[10px] font-black text-gray-500 flex items-center gap-1 mt-0.5">
+                        {spd.emoji} {spd.label}
+                      </p>
+                    ) : null;
+                  })()}
                 </div>
                 {loc && (
                   <div className={cn("flex items-center gap-1 text-[10px] font-black", c.text)}>

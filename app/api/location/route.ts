@@ -28,7 +28,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     await dbConnect();
-    const { user, lat, lng, accuracy } = await request.json();
+    const { user, lat, lng, accuracy, speed } = await request.json();
     if (!user || lat == null || lng == null) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
 
     const updated = await Location.findOneAndUpdate(
       { user },
-      { lat, lng, accuracy, placeName: matchedPlace?.name ?? null, placeEmoji: matchedPlace?.emoji ?? null, arrivedAt },
+      { lat, lng, accuracy, speed: speed ?? null, placeName: matchedPlace?.name ?? null, placeEmoji: matchedPlace?.emoji ?? null, arrivedAt },
       { upsert: true, new: true }
     );
 

@@ -66,6 +66,7 @@ const LocationSchema = new Schema({
   lat: { type: Number, required: true },
   lng: { type: Number, required: true },
   accuracy: { type: Number },
+  speed: { type: Number, default: null },
   placeName: { type: String, default: null },
   placeEmoji: { type: String, default: null },
   arrivedAt: { type: Date, default: null },
