@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Outfit, Inter } from "next/font/google";
 import "./globals.css";
+import AppWrapper from "@/components/AppWrapper";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -13,11 +14,27 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "OUR SPACE",
-  description: "A private, beautiful space for couples to share journals, track moods, and send surprise messages.",
+  title: "Our Space",
+  description: "A private space for us",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Our Space",
+  },
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/apple-touch-icon.png",
+  },
 };
 
-import AppWrapper from "@/components/AppWrapper";
+export const viewport: Viewport = {
+  themeColor: "#f43f5e",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+};
 
 export default function RootLayout({
   children,
