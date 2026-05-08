@@ -11,12 +11,16 @@ export async function sendPush(toUser: string, title: string, body: string) {
     );
     await dbConnect();
     const record = await PushSub.findOne({ user: toUser });
-    if (!record) return;
+    if (!record) {
+      console.log(`[push] no subscription for user: ${toUser}`);
+      return;
+    }
     await webpush.sendNotification(
       record.subscription,
       JSON.stringify({ title, body, icon: "/icon-192.png" })
     );
-  } catch {
-    /* non-critical */
+    console.log(`[push] sent to ${toUser}: ${title}`);
+  } catch (err) {
+    console.error(`[push] failed for ${toUser}:`, err);
   }
 }

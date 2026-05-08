@@ -27,7 +27,7 @@ export async function PATCH(request: Request) {
   try {
     await dbConnect();
     const { id, title, content } = await request.json();
-    
+
     if (!id) {
       return NextResponse.json({ error: "ID is required" }, { status: 400 });
     }
@@ -51,7 +51,7 @@ export async function PATCH(request: Request) {
 
     existingEntry.title = title;
     existingEntry.content = content;
-    
+
     await existingEntry.save();
     return NextResponse.json(existingEntry);
   } catch (err: any) {
@@ -99,8 +99,9 @@ export async function PUT(request: Request) {
 
     // Push notification to author when someone else likes their entry
     if (justLiked && entry.author !== user) {
-      const senderName = user === "tushig" ? "Түшиг" : "Анужин";
+      const senderName = user === "tushig" ? "Түшиг" : "anujin";
       const preview = entry.title?.slice(0, 30) ?? "тэмдэглэл";
+      console.log(`[journal like] user=${user} liked entry by author=${entry.author}`);
       await sendPush(entry.author, `❤️ ${senderName} таны тэмдэглэлд дурлалаа`, preview);
     }
 
