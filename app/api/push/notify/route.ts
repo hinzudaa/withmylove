@@ -3,14 +3,13 @@ import webpush from "web-push";
 import dbConnect from "@/lib/mongodb";
 import { PushSub } from "@/models";
 
-webpush.setVapidDetails(
-  process.env.VAPID_EMAIL!,
-  process.env.VAPID_PUBLIC_KEY!,
-  process.env.VAPID_PRIVATE_KEY!
-);
-
 export async function POST(request: Request) {
   try {
+    webpush.setVapidDetails(
+      process.env.VAPID_EMAIL!,
+      process.env.VAPID_PUBLIC_KEY!,
+      process.env.VAPID_PRIVATE_KEY!
+    );
     await dbConnect();
     const { toUser, title, body, icon } = await request.json();
     const record = await PushSub.findOne({ user: toUser });
