@@ -121,7 +121,7 @@ export default function LocationShare({ user }: { user: string }) {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => { });
     }
-    if (Notification.permission === "granted") setPushEnabled(true);
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") setPushEnabled(true);
   }, []);
 
   const pushLocation = useCallback(
@@ -179,6 +179,7 @@ export default function LocationShare({ user }: { user: string }) {
   }, [startSharing]);
 
   async function enablePush() {
+    if (typeof Notification === "undefined") return;
     const perm = await Notification.requestPermission();
     if (perm === "granted") {
       await subscribeToPush(user);
