@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const mood = await Mood.create(data);
 
     const partner = data.user === "tushig" ? "anujin" : "tushig";
-    const senderName = data.user === "tushig" ? "Түшиг" : "Анужин";
+    const senderName = data.user === "tushig" ? "tushig" : "anujin";
     await sendPush(partner, `${data.mood} ${senderName}`, `${data.label} байна`);
 
     return NextResponse.json(mood, { status: 201 });
