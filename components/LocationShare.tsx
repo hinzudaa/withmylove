@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   MapPin, RefreshCw, WifiOff, Plus, X, Check,
-  Clock, Trash2, Bell, BellOff,
+  Clock, Trash2, Bell, BellOff, Navigation,
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { FocusTarget } from "./LocationMap";
@@ -45,6 +45,11 @@ const USER_LABELS: Record<string, string> = {
   anujin: "Анужин",
 };
 
+const USER_COLORS: Record<string, { bg: string; light: string; text: string }> = {
+  tushig: { bg: "bg-rose-400", light: "bg-rose-50", text: "text-rose-500" },
+  anujin: { bg: "bg-violet-400", light: "bg-violet-50", text: "text-violet-500" },
+};
+
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -65,9 +70,10 @@ function formatDist(km: number) {
 function formatTimeAtPlace(arrivedAt: string) {
   const mins = differenceInMinutes(new Date(), new Date(arrivedAt));
   if (mins < 1) return "Дөнгөж ирлээ";
-  if (mins < 60) return `${mins} минут болсон`;
+  if (mins < 60) return `${mins} мин болсон`;
   const hrs = differenceInHours(new Date(), new Date(arrivedAt));
-  return `${hrs} цаг ${mins % 60} минут болсон`;
+  const rem = mins % 60;
+  return rem > 0 ? `${hrs} цаг ${rem} мин` : `${hrs} цаг болсон`;
 }
 
 async function subscribeToPush(user: string) {
@@ -90,10 +96,9 @@ export default function LocationShare({ user }: { user: string }) {
   const [permDenied, setPermDenied] = useState(false);
   const [posting, setPosting] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(false);
-  const [showPlaces, setShowPlaces] = useState(false);
   const [showAddPlace, setShowAddPlace] = useState(false);
   const [newPlaceName, setNewPlaceName] = useState("");
-  const [newPlaceEmoji, setNewPlaceEmoji] = useState("📍");
+  const [newPlaceEmoji, setNewPlaceEmoji] = useState("🏠");
   const [savingPlace, setSavingPlace] = useState(false);
   const [currentPos, setCurrentPos] = useState<{ lat: number; lng: number } | null>(null);
   const [focusTarget, setFocusTarget] = useState<FocusTarget>(null);
@@ -115,8 +120,8 @@ export default function LocationShare({ user }: { user: string }) {
   const distance = myLoc && partnerLoc
     ? haversineKm(myLoc.lat, myLoc.lng, partnerLoc.lat, partnerLoc.lng)
     : null;
+  const myPlaces = places.filter((p) => p.user === user);
 
-  // Register service worker
   useEffect(() => {
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => { });
@@ -170,7 +175,6 @@ export default function LocationShare({ user }: { user: string }) {
 
   useEffect(() => () => stopSharing(), [stopSharing]);
 
-  // Auto-start on mount
   useEffect(() => {
     if (!hasStartedRef.current) {
       hasStartedRef.current = true;
@@ -205,7 +209,7 @@ export default function LocationShare({ user }: { user: string }) {
       });
       await mutatePlaces();
       setNewPlaceName("");
-      setNewPlaceEmoji("📍");
+      setNewPlaceEmoji("🏠");
       setShowAddPlace(false);
     } finally {
       setSavingPlace(false);
@@ -221,71 +225,44 @@ export default function LocationShare({ user }: { user: string }) {
     await mutatePlaces();
   }
 
-  const myPlaces = places.filter((p) => p.user === user);
-
   return (
-    <div className="flex flex-col gap-6 py-10 pb-36 max-w-lg mx-auto">
-      {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-center space-y-3">
-        <div className="inline-flex items-center gap-2 px-4 py-2 bg-violet-50 rounded-full border border-violet-100">
-          <MapPin size={14} className="text-violet-400" />
-          <span className="text-[10px] font-black tracking-[0.2em] text-violet-400">Байршил</span>
+    <div className="flex flex-col pb-32 bg-gray-50 min-h-screen">
+
+      {/* ── MAP HERO ── */}
+      <div className="relative w-full" style={{ height: "52vh", minHeight: 280 }}>
+        <LocationMap
+          locations={locations}
+          places={places}
+          currentUser={user}
+          focusTarget={focusTarget}
+        />
+
+        {/* GPS status pill — top left */}
+        <div className="absolute top-4 left-4 z-1000">
+          {permDenied ? (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white/95 backdrop-blur-sm rounded-full shadow-md border border-red-100">
+              <WifiOff size={11} className="text-red-400" />
+              <span className="text-[11px] font-black text-red-400">Зөвшөөрөл байхгүй</span>
+            </div>
+          ) : sharing ? (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white/95 backdrop-blur-sm rounded-full shadow-md border border-green-100">
+              <div className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" />
+              <span className="text-[11px] font-black text-green-600">Байршлаж байна</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white/95 backdrop-blur-sm rounded-full shadow-md">
+              <div className="w-1.5 h-1.5 bg-gray-300 rounded-full animate-pulse" />
+              <span className="text-[11px] font-black text-gray-400">Холбогдож байна</span>
+            </div>
+          )}
         </div>
-        <h1 className="text-5xl font-black tracking-tighter text-gray-800">Хаана байна</h1>
-      </motion.div>
 
-      {/* Distance / current place card */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.1 }}
-        className="glass-card rounded-[3rem] p-8 text-center space-y-2"
-      >
-        {myLoc?.placeName ? (
-          <>
-            <p className="text-[10px] font-black tracking-[0.2em] text-gray-400">ОДОО БАЙГАА ГАЗАР</p>
-            <p className="text-5xl">{myLoc.placeEmoji}</p>
-            <p className="text-2xl font-black tracking-tighter text-gradient">{myLoc.placeName}</p>
-            {myLoc.arrivedAt && (
-              <div className="flex items-center justify-center gap-1.5 text-sm font-bold text-gray-400">
-                <Clock size={13} />
-                {formatTimeAtPlace(myLoc.arrivedAt)}
-              </div>
-            )}
-          </>
-        ) : distance !== null ? (
-          <>
-            <p className="text-[10px] font-black tracking-[0.2em] text-gray-400">ТАНЫ ХООРОНДЫН ЗАЙ</p>
-            <p className="text-5xl font-black tracking-tighter text-gradient">{formatDist(distance)}</p>
-            <p className="text-sm font-bold text-gray-400">
-              {distance < 0.1 ? "Хамт байна 💕" : distance < 1 ? "Ойрхон байна ✨" : "Холдсон байна 🌍"}
-            </p>
-          </>
-        ) : (
-          <div className="space-y-2 py-2">
-            <div className="text-5xl">📍</div>
-            <p className="font-bold text-gray-400 text-sm">
-              {myLoc ? `${USER_LABELS[partnerUser]}-ийн байршил тодорхойгүй` : "Байршлаа хуваалцаж эхэл"}
-            </p>
-          </div>
-        )}
-      </motion.div>
-
-      {/* Map */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
-        className="glass-card rounded-[2.5rem] overflow-hidden relative"
-        style={{ height: 460 }}
-      >
-        <LocationMap locations={locations} places={places} currentUser={user} focusTarget={focusTarget} />
-        {/* Map overlay navigation buttons */}
-        <div className="absolute top-3 right-3 z-1000 flex flex-col gap-1.5">
+        {/* Focus buttons — top right */}
+        <div className="absolute top-4 right-4 z-1000 flex flex-col gap-1.5">
           {myLoc && (
             <button
               onClick={() => setFocusTarget({ kind: "user", lat: myLoc.lat, lng: myLoc.lng })}
-              className="px-3 py-1.5 rounded-2xl text-[11px] font-black bg-white/85 backdrop-blur-sm text-rose-500 shadow-md border border-rose-100 hover:bg-white transition-colors"
+              className="px-3 py-1.5 rounded-2xl text-[11px] font-black bg-white/95 backdrop-blur-sm text-rose-500 shadow-md border border-rose-100 active:scale-95 transition-transform"
             >
               Та
             </button>
@@ -293,7 +270,7 @@ export default function LocationShare({ user }: { user: string }) {
           {partnerLoc && (
             <button
               onClick={() => setFocusTarget({ kind: "user", lat: partnerLoc.lat, lng: partnerLoc.lng })}
-              className="px-3 py-1.5 rounded-2xl text-[11px] font-black bg-white/85 backdrop-blur-sm text-violet-500 shadow-md border border-violet-100 hover:bg-white transition-colors"
+              className="px-3 py-1.5 rounded-2xl text-[11px] font-black bg-white/95 backdrop-blur-sm text-violet-500 shadow-md border border-violet-100 active:scale-95 transition-transform"
             >
               {USER_LABELS[partnerUser]}
             </button>
@@ -301,223 +278,227 @@ export default function LocationShare({ user }: { user: string }) {
           {(myLoc || partnerLoc) && (
             <button
               onClick={() => setFocusTarget({ kind: "fit" })}
-              className="px-3 py-1.5 rounded-2xl text-[11px] font-black bg-white/85 backdrop-blur-sm text-gray-500 shadow-md border border-gray-100 hover:bg-white transition-colors"
+              className="px-3 py-1.5 rounded-2xl text-[11px] font-black bg-white/95 backdrop-blur-sm text-gray-600 shadow-md border border-gray-100 active:scale-95 transition-transform"
             >
               Хоёулаа
             </button>
           )}
         </div>
-      </motion.div>
 
-      {/* User status pills */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="grid grid-cols-2 gap-3"
-      >
-        {(["tushig", "anujin"] as const).map((u) => {
-          const loc = locations.find((l) => l.user === u);
-          const isMe = u === user;
-          return (
-            <div key={u} className="glass-card rounded-[2rem] p-4 space-y-1.5">
-              <div className="flex items-center gap-2">
-                <div className={cn(
-                  "w-2.5 h-2.5 rounded-full",
-                  loc ? (isMe && sharing ? "bg-green-400 animate-pulse" : u === "tushig" ? "bg-rose-400" : "bg-violet-400") : "bg-gray-200"
-                )} />
-                <p className="text-xs font-black text-gray-700">{USER_LABELS[u]}</p>
-                {isMe && <span className="text-[9px] font-bold text-gray-400 ml-auto">Та</span>}
-              </div>
-              {loc?.placeName ? (
-                <p className="text-xs font-bold text-gray-600">{loc.placeEmoji} {loc.placeName}</p>
-              ) : null}
-              {loc ? (
-                <p className="text-[10px] text-gray-400 font-medium">
-                  {formatDistanceToNow(new Date(loc.updatedAt), { addSuffix: true })}
-                </p>
-              ) : (
-                <p className="text-[10px] text-gray-300">Байршил байхгүй</p>
-              )}
+        {/* Distance badge — bottom center */}
+        {distance !== null && (
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-1000">
+            <div className="flex items-center gap-2 px-5 py-2.5 bg-white/95 backdrop-blur-sm rounded-full shadow-lg border border-gray-100">
+              <span className="text-sm font-black text-gray-800">{formatDist(distance)}</span>
+              <span className="text-sm">
+                {distance < 0.1 ? "💕" : distance < 1 ? "✨" : "🌍"}
+              </span>
+              <span className="text-xs font-bold text-gray-400">
+                {distance < 0.1 ? "Хамт байна" : distance < 1 ? "Ойрхон" : "Холдсон"}
+              </span>
             </div>
-          );
-        })}
-      </motion.div>
-
-      {/* Action buttons */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.25 }}
-        className="flex gap-3"
-      >
-        <div className="flex-1 glass-card rounded-3xl py-4 flex items-center justify-center gap-2 text-sm font-bold">
-          {permDenied ? (
-            <>
-              <WifiOff size={16} className="text-gray-400" />
-              <span className="text-gray-400">Байршлын зөвшөөрөл олгоно уу</span>
-            </>
-          ) : sharing ? (
-            <>
-              <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-              <span className="text-green-600">Байршлаа хуваалцаж байна</span>
-            </>
-          ) : (
-            <>
-              <div className="w-2 h-2 bg-gray-300 rounded-full animate-pulse" />
-              <span className="text-gray-400">Холбогдож байна...</span>
-            </>
-          )}
-        </div>
-
-        {/* Push toggle */}
-        <button
-          onClick={pushEnabled ? undefined : enablePush}
-          className={cn(
-            "glass-button rounded-[1.5rem] px-4 py-4 flex items-center justify-center transition-colors",
-            pushEnabled ? "text-violet-400" : "text-gray-400 hover:bg-white/80"
-          )}
-          title={pushEnabled ? "Мэдэгдэл идэвхтэй" : "Мэдэгдэл асаах"}
-        >
-          {pushEnabled ? <Bell size={18} /> : <BellOff size={18} />}
-        </button>
-
-        <button
-          onClick={() => mutateLoc()}
-          disabled={posting}
-          className="glass-button rounded-[1.5rem] px-4 py-4 flex items-center justify-center text-gray-500 hover:bg-white/80 transition-colors"
-        >
-          <RefreshCw size={18} className={posting ? "animate-spin" : ""} />
-        </button>
-      </motion.div>
-
-      {/* My Places */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="space-y-3"
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <MapPin size={14} className="text-violet-300" />
-            <h3 className="text-[10px] font-black tracking-[0.2em] text-violet-400">МИНИЙ ГАЗРУУД</h3>
           </div>
-          <button
-            onClick={() => setShowPlaces((v) => !v)}
-            className="text-[10px] font-black text-gray-400 hover:text-gray-600 transition-colors"
-          >
-            {showPlaces ? "Хаах" : `Харах (${myPlaces.length})`}
-          </button>
+        )}
+      </div>
+
+      {/* ── CONTENT ── */}
+      <div className="flex flex-col gap-4 px-4 pt-4">
+
+        {/* User status cards */}
+        <div className="grid grid-cols-2 gap-3">
+          {(["tushig", "anujin"] as const).map((u) => {
+            const loc = locations.find((l) => l.user === u);
+            const isMe = u === user;
+            const c = USER_COLORS[u];
+            return (
+              <motion.button
+                key={u}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: u === "tushig" ? 0.05 : 0.1 }}
+                onClick={() => loc && setFocusTarget({ kind: "user", lat: loc.lat, lng: loc.lng })}
+                className="bg-white rounded-3xl p-4 text-left shadow-sm border border-gray-100 active:scale-95 transition-transform space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <div className={cn("w-11 h-11 rounded-full flex items-center justify-center text-white font-black text-lg", c.bg)}>
+                    {u[0].toUpperCase()}
+                  </div>
+                  <div className={cn(
+                    "w-2 h-2 rounded-full",
+                    loc ? (isMe && sharing ? "bg-green-400 animate-pulse" : u === "tushig" ? "bg-rose-300" : "bg-violet-300") : "bg-gray-200"
+                  )} />
+                </div>
+                <div className="space-y-0.5">
+                  <div className="flex items-center gap-1.5">
+                    <p className="font-black text-gray-800 text-sm">{USER_LABELS[u]}</p>
+                    {isMe && <span className="text-[9px] font-bold text-gray-300 bg-gray-100 px-1.5 py-0.5 rounded-full">Та</span>}
+                  </div>
+                  {loc?.placeName ? (
+                    <p className="text-xs font-bold text-gray-500 truncate">{loc.placeEmoji} {loc.placeName}</p>
+                  ) : (
+                    <p className="text-xs text-gray-300 font-medium">Байршил байхгүй</p>
+                  )}
+                  {loc?.arrivedAt && loc.placeName && (
+                    <p className="text-[10px] text-gray-400 font-medium flex items-center gap-1">
+                      <Clock size={9} />
+                      {formatTimeAtPlace(loc.arrivedAt)}
+                    </p>
+                  )}
+                  {loc && !loc.placeName && (
+                    <p className="text-[10px] text-gray-300">
+                      {formatDistanceToNow(new Date(loc.updatedAt), { addSuffix: true })}
+                    </p>
+                  )}
+                </div>
+                {loc && (
+                  <div className={cn("flex items-center gap-1 text-[10px] font-black", c.text)}>
+                    <Navigation size={10} />
+                    <span>Газрын зураг дээр харах</span>
+                  </div>
+                )}
+              </motion.button>
+            );
+          })}
         </div>
 
-        <AnimatePresence>
-          {showPlaces && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="space-y-2 overflow-hidden"
+        {/* Notification + Refresh */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.15 }}
+          className="flex gap-3"
+        >
+          <button
+            onClick={pushEnabled ? undefined : enablePush}
+            className={cn(
+              "flex-1 bg-white rounded-2xl py-3.5 flex items-center justify-center gap-2 text-sm font-bold shadow-sm border transition-colors",
+              pushEnabled
+                ? "border-violet-100 text-violet-500"
+                : "border-gray-100 text-gray-400 active:bg-gray-50"
+            )}
+          >
+            {pushEnabled ? <Bell size={16} /> : <BellOff size={16} />}
+            {pushEnabled ? "Мэдэгдэл идэвхтэй" : "Мэдэгдэл асаах"}
+          </button>
+          <button
+            onClick={() => mutateLoc()}
+            disabled={posting}
+            className="bg-white rounded-2xl px-4 py-3.5 flex items-center justify-center text-gray-400 shadow-sm border border-gray-100 active:bg-gray-50 transition-colors"
+          >
+            <RefreshCw size={17} className={posting ? "animate-spin" : ""} />
+          </button>
+        </motion.div>
+
+        {/* My Places */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="space-y-3"
+        >
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-xs font-black tracking-[0.15em] text-gray-400">МИНИЙ ГАЗРУУД</h3>
+            <button
+              onClick={() => setShowAddPlace(true)}
+              className="flex items-center gap-1 text-xs font-black text-violet-500 active:opacity-70"
             >
+              <Plus size={13} />
+              Нэмэх
+            </button>
+          </div>
+
+          {myPlaces.length === 0 ? (
+            <button
+              onClick={() => setShowAddPlace(true)}
+              className="w-full bg-white rounded-3xl py-6 flex flex-col items-center justify-center gap-2 border-2 border-dashed border-gray-200 active:bg-gray-50 transition-colors"
+            >
+              <div className="w-12 h-12 rounded-2xl bg-violet-50 flex items-center justify-center">
+                <Plus size={20} className="text-violet-400" />
+              </div>
+              <p className="text-sm font-bold text-gray-400">Газар нэмэх</p>
+              <p className="text-xs text-gray-300">Гэр, ажил, сургууль гэх мэт</p>
+            </button>
+          ) : (
+            <div className="space-y-2">
               {myPlaces.map((place) => (
-                <div key={place._id} className="glass-card rounded-4xl px-4 py-3 flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-violet-50 border border-violet-100 flex items-center justify-center text-4xl shrink-0 shadow-sm">
+                <div key={place._id} className="bg-white rounded-3xl px-4 py-3.5 flex items-center gap-4 shadow-sm border border-gray-100">
+                  <div className="w-14 h-14 rounded-2xl bg-violet-50 border border-violet-100 flex items-center justify-center text-4xl shrink-0">
                     {place.emoji}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-black text-gray-800 text-sm">{place.name}</p>
-                    <p className="text-[10px] text-gray-400">{place.radius}м радиус</p>
+                    <p className="font-black text-gray-800">{place.name}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{place.radius}м радиус</p>
                   </div>
                   <button
                     onClick={() => handleDeletePlace(place._id)}
-                    className="p-1.5 rounded-xl hover:bg-red-50 text-gray-300 hover:text-red-400 transition-colors"
+                    className="p-2 rounded-xl text-gray-200 hover:text-red-400 active:bg-red-50 transition-colors"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={15} />
                   </button>
                 </div>
               ))}
-
               <button
                 onClick={() => setShowAddPlace(true)}
-                className="w-full glass-button rounded-[1.5rem] py-3 flex items-center justify-center gap-2 text-sm font-bold text-violet-500 hover:bg-violet-50 transition-colors border-violet-100"
+                className="w-full bg-white rounded-3xl py-3.5 flex items-center justify-center gap-2 text-sm font-bold text-violet-500 border border-violet-100 active:bg-violet-50 transition-colors"
               >
-                <Plus size={16} />
+                <Plus size={15} />
                 Газар нэмэх
               </button>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
-      </motion.div>
-
-      {/* Partner places preview */}
-      {places.filter((p) => p.user === partnerUser).length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35 }}
-          className="space-y-2"
-        >
-          <div className="flex items-center gap-2">
-            <MapPin size={14} className="text-rose-300" />
-            <h3 className="text-[10px] font-black tracking-[0.2em] text-rose-400">
-              {USER_LABELS[partnerUser].toUpperCase()}-ИЙН ГАЗРУУД
-            </h3>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {places.filter((p) => p.user === partnerUser).map((place) => (
-              <span key={place._id} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 rounded-full text-xs font-bold text-rose-600 border border-rose-100">
-                {place.emoji} {place.name}
-              </span>
-            ))}
-          </div>
         </motion.div>
-      )}
 
-      {/* Report */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-      >
-        <LocationReport currentUser={user} />
-      </motion.div>
+        {/* History Report */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.25 }}
+          className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100"
+        >
+          <LocationReport currentUser={user} />
+        </motion.div>
 
-      {/* Add Place Modal */}
+      </div>
+
+      {/* ── ADD PLACE MODAL ── */}
       <AnimatePresence>
         {showAddPlace && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-sm flex items-end justify-center p-4"
+            className="fixed inset-0 z-100 bg-black/40 backdrop-blur-sm flex items-end justify-center p-4"
             onClick={(e) => e.target === e.currentTarget && setShowAddPlace(false)}
           >
             <motion.div
               initial={{ y: 80, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 80, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 300, damping: 30 }}
-              className="glass-card rounded-[3rem] p-8 w-full max-w-md space-y-6"
+              transition={{ type: "spring", stiffness: 320, damping: 32 }}
+              className="bg-white rounded-[2.5rem] p-7 w-full max-w-md space-y-6 shadow-2xl"
             >
               <div className="flex justify-between items-center">
-                <h3 className="text-2xl font-black tracking-tighter text-gray-800">Газар нэмэх</h3>
-                <button onClick={() => setShowAddPlace(false)} className="p-2 rounded-xl hover:bg-gray-100 text-gray-400">
-                  <X size={20} />
+                <h3 className="text-xl font-black text-gray-800">Газар нэмэх</h3>
+                <button
+                  onClick={() => setShowAddPlace(false)}
+                  className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 active:bg-gray-200"
+                >
+                  <X size={16} />
                 </button>
               </div>
 
-              <div className="space-y-3">
-                <p className="text-xs font-black tracking-widest text-gray-400">ДҮРС</p>
+              <div className="space-y-2">
+                <p className="text-[11px] font-black tracking-widest text-gray-400">ДҮРС</p>
                 <div className="flex flex-wrap gap-2">
                   {PLACE_EMOJIS.map((emoji) => (
                     <button
                       key={emoji}
                       onClick={() => setNewPlaceEmoji(emoji)}
                       className={cn(
-                        "w-11 h-11 rounded-2xl text-xl transition-all border-2",
+                        "w-12 h-12 rounded-2xl text-2xl transition-all border-2",
                         newPlaceEmoji === emoji
-                          ? "bg-violet-100 border-violet-300 scale-110"
-                          : "bg-white/60 border-transparent hover:border-violet-200"
+                          ? "bg-violet-100 border-violet-300 scale-110 shadow-sm"
+                          : "bg-gray-50 border-transparent active:bg-gray-100"
                       )}
                     >
                       {emoji}
@@ -526,29 +507,31 @@ export default function LocationShare({ user }: { user: string }) {
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <p className="text-xs font-black tracking-widest text-gray-400">НЭРЛЭХ</p>
+              <div className="space-y-2">
+                <p className="text-[11px] font-black tracking-widest text-gray-400">НЭРЛЭХ</p>
                 <input
                   value={newPlaceName}
                   onChange={(e) => setNewPlaceName(e.target.value)}
                   placeholder="жиш: Гэр, Ажил, Сургууль"
-                  className="w-full bg-white/60 border-2 border-transparent focus:border-violet-200 rounded-2xl px-4 py-3 text-sm text-gray-700 placeholder:text-gray-300 outline-none transition-colors"
+                  className="w-full bg-gray-50 border-2 border-transparent focus:border-violet-200 rounded-2xl px-4 py-3 text-sm text-gray-700 placeholder:text-gray-300 outline-none transition-colors"
+                  autoFocus
                 />
               </div>
 
-              <p className="text-xs text-gray-400 font-medium -mt-2">
-                📍 Одоогийн байршлыг ашиглана
+              <p className="text-xs text-gray-300 font-medium flex items-center gap-1.5">
+                <MapPin size={11} />
+                Одоогийн байршлыг ашиглана
               </p>
 
               <button
                 onClick={handleAddPlace}
                 disabled={savingPlace || !newPlaceName.trim()}
-                className="w-full btn-primary py-4 flex items-center justify-center gap-2"
+                className="w-full bg-linear-to-r from-violet-500 to-rose-500 text-white rounded-2xl py-4 font-black text-sm flex items-center justify-center gap-2 disabled:opacity-40 active:opacity-80 transition-opacity"
               >
                 {savingPlace ? (
                   <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
                 ) : (
-                  <><Check size={18} /> Хадгалах</>
+                  <><Check size={17} /> Хадгалах</>
                 )}
               </button>
             </motion.div>
