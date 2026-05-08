@@ -132,11 +132,18 @@ export default function LocationShare({ user }: { user: string }) {
   const myPlaces = places.filter((p) => p.user === user);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => { });
+    async function setup() {
+      if (!("serviceWorker" in navigator)) return;
+      await navigator.serviceWorker.register("/sw.js").catch(() => { });
+      if (typeof Notification === "undefined") return;
+      if (Notification.permission === "granted") {
+        setPushEnabled(true);
+        // Re-subscribe on every mount so MongoDB always has a fresh subscription
+        await subscribeToPush(user);
+      }
     }
-    if (typeof Notification !== "undefined" && Notification.permission === "granted") setPushEnabled(true);
-  }, []);
+    setup();
+  }, [user]);
 
   const pushLocation = useCallback(
     async (lat: number, lng: number, accuracy: number, speed?: number | null) => {
