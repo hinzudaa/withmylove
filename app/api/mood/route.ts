@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import { Mood } from "@/models";
+import { sendPush } from "@/lib/push";
 
 export async function GET() {
   try {
@@ -34,6 +35,11 @@ export async function POST(request: Request) {
     }
 
     const mood = await Mood.create(data);
+
+    const partner = data.user === "tushig" ? "anujin" : "tushig";
+    const senderName = data.user === "tushig" ? "Түшиг" : "Анужин";
+    await sendPush(partner, `${data.mood} ${senderName}`, `${data.label} байна`);
+
     return NextResponse.json(mood, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Failed to log mood" }, { status: 400 });
