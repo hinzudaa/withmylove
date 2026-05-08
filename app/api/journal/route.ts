@@ -99,7 +99,7 @@ export async function PUT(request: Request) {
 
     // Push notification to author when someone else likes their entry
     if (justLiked && entry.author !== user) {
-      const senderName = user === "tushig" ? "Түшиг" : "Анужин";
+      const senderName = user === "tushig" ? "Түшиг" : "anujin";
       const preview = entry.title?.slice(0, 30) ?? "тэмдэглэл";
       console.log(`[journal like] user=${user} liked entry by author=${entry.author}`);
       await sendPush(entry.author, `❤️ ${senderName} таны тэмдэглэлд дурлалаа`, preview);
