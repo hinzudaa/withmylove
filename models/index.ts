@@ -61,11 +61,50 @@ const PeriodCycleSchema = new Schema({
   flow: { type: String, enum: ['spotting', 'light', 'medium', 'heavy'], default: 'medium' }
 }, { timestamps: true });
 
+const LocationSchema = new Schema({
+  user: { type: String, required: true, unique: true },
+  lat: { type: Number, required: true },
+  lng: { type: Number, required: true },
+  accuracy: { type: Number },
+  placeName: { type: String, default: null },
+  placeEmoji: { type: String, default: null },
+  arrivedAt: { type: Date, default: null },
+}, { timestamps: true });
+
+const LocationHistorySchema = new Schema({
+  user: { type: String, required: true },
+  placeName: { type: String, required: true },
+  placeEmoji: { type: String, default: "📍" },
+  lat: { type: Number, required: true },
+  lng: { type: Number, required: true },
+  arrivedAt: { type: Date, required: true },
+  leftAt: { type: Date, default: null },
+  durationMinutes: { type: Number, default: null },
+}, { timestamps: true });
+
+const PlaceSchema = new Schema({
+  user: { type: String, required: true },
+  name: { type: String, required: true },
+  emoji: { type: String, default: "📍" },
+  lat: { type: Number, required: true },
+  lng: { type: Number, required: true },
+  radius: { type: Number, default: 100 },
+}, { timestamps: true });
+
+const PushSubSchema = new Schema({
+  user: { type: String, required: true, unique: true },
+  subscription: { type: Object, required: true },
+}, { timestamps: true });
+
 // Force remove models if they exist to refresh schema in development
 if (models.Journal) delete models.Journal;
 if (models.Mood) delete models.Mood;
 if (models.Photo) delete models.Photo;
 if (models.PeriodCycle) delete models.PeriodCycle;
+if (models.Location) delete models.Location;
+if (models.LocationHistory) delete models.LocationHistory;
+if (models.Place) delete models.Place;
+if (models.PushSub) delete models.PushSub;
 
 export const Journal = models.Journal || model("Journal", JournalSchema);
 export const Mood = model("Mood", MoodSchema);
@@ -74,3 +113,7 @@ export const Reminder = models.Reminder || model("Reminder", ReminderSchema);
 export const User = models.User || model("User", UserSchema);
 export const Photo = model("Photo", PhotoSchema);
 export const PeriodCycle = model("PeriodCycle", PeriodCycleSchema);
+export const Location = model("Location", LocationSchema);
+export const LocationHistory = model("LocationHistory", LocationHistorySchema);
+export const Place = model("Place", PlaceSchema);
+export const PushSub = model("PushSub", PushSubSchema);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Heart, BookHeart, MessageCircleHeart, Calendar, Smile, Droplets } from "lucide-react";
+import { Heart, BookHeart, MessageCircleHeart, Calendar, Smile, Droplets, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface NavItemProps {
@@ -50,7 +50,8 @@ export default function BottomNav({ user }: { user?: string | null }) {
       <NavItem icon={BookHeart} label="Journal" href="/journal" isActive={pathname === "/journal"} />
       <NavItem icon={Smile} label="Mood" href="/mood" isActive={pathname === "/mood"} />
       <NavItem icon={MessageCircleHeart} label="Love" href="/love" isActive={pathname === "/love"} />
-      <NavItem icon={Calendar} label="Dates" href="/dates" isActive={pathname === "/dates"} />
+      {/* <NavItem icon={Calendar} label="Dates" href="/dates" isActive={pathname === "/dates"} /> */}
+      <NavItem icon={MapPin} label="Байршил" href="/location" isActive={pathname === "/location"} />
       <NavItem
         icon={Droplets}
         label="Cycle"
