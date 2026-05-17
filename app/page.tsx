@@ -60,7 +60,7 @@ export default function Home() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
           <div className="absolute bottom-10 left-10 right-10 space-y-4">
-            <h3 className="text-4xl font-black text-white leading-tight">Every moment is a <span className="text-[var(--color-primary)]">treasure</span>.</h3>
+            <h3 className="text-3xl sm:text-4xl font-black text-white leading-tight">Every moment is a <span className="text-[var(--color-primary)]">treasure</span>.</h3>
 
             <div className="flex items-center gap-4 pt-4 border-t border-white/10">
               <div className="flex flex-col">
@@ -146,12 +146,12 @@ export default function Home() {
       <m.div
         initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
-        className="text-center space-y-4 px-8"
+        className="text-center space-y-4 px-4"
       >
         <div className="flex justify-center gap-1">
           {[1, 2, 3].map(i => <div key={i} className="w-1.5 h-1.5 rounded-full bg-pink-200" />)}
         </div>
-        <p className="text-2xl font-serif italic text-gray-400 leading-relaxed">
+        <p className="text-xl sm:text-2xl font-serif italic text-gray-400 leading-relaxed">
           &quot;In your arms, I found the home I never knew I was missing.&quot;
         </p>
         <p className="text-[10px] font-black uppercase tracking-[0.4em] text-pink-300">— Forever Yours</p>

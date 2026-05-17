@@ -353,7 +353,7 @@ export default function PeriodTracker() {
           <Droplets size={14} className="text-rose-400" />
           <span className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-400">Cycle Tracker</span>
         </div>
-        <h1 className="text-5xl font-black tracking-tighter text-gray-800">Your Cycle</h1>
+        <h1 className="text-4xl sm:text-5xl font-black tracking-tighter text-gray-800">Your Cycle</h1>
       </motion.div>
 
       {/* Phase Status Card */}
@@ -361,7 +361,7 @@ export default function PeriodTracker() {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 0.1 }}
-        className="glass-card rounded-[3rem] p-8 relative overflow-hidden"
+        className="glass-card rounded-[2.5rem] sm:rounded-[3rem] p-5 sm:p-8 relative overflow-hidden"
       >
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-rose-200/60 to-transparent" />
 

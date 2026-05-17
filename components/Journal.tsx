@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Book, Heart, Plus, MapPin, Calendar, Search, Star, Edit3, History, X, Check, ThumbsUp, ThumbsDown } from "lucide-react";
+import { Book, Heart, Plus, MapPin, Calendar, Search, Edit3, History, X, Check, ThumbsUp, ThumbsDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import useSWR from "swr";
 
@@ -98,77 +98,24 @@ export default function Journal({ user }: { user: string }) {
       {/* Search and Filter Area */}
       <div className="flex items-center gap-4">
         <div className="flex-1 relative group">
-          <Search className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-pink-400 transition-colors" size={20} />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-pink-400 transition-colors" size={18} />
           <input
             type="text"
             placeholder="Search memories..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-14 pr-6 py-5 bg-white/50 border border-white/40 rounded-[2rem] outline-none focus:bg-white focus:shadow-2xl transition-all duration-500 placeholder:text-gray-300 font-medium"
+            className="w-full pl-12 pr-4 py-4 bg-white/50 border border-white/40 rounded-[2rem] outline-none focus:bg-white focus:shadow-2xl transition-all duration-500 placeholder:text-gray-300 font-medium text-sm sm:text-base"
           />
         </div>
         <motion.button
           whileHover={{ scale: 1.05, rotate: 90 }}
           whileTap={{ scale: 0.95 }}
           onClick={() => setShowForm(true)}
-          className="w-16 h-16 bg-gradient-to-br from-[var(--color-primary)] to-[#c68b87] text-white rounded-[1.8rem] flex items-center justify-center shadow-xl shadow-pink-200"
+          className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-[var(--color-primary)] to-[#c68b87] text-white rounded-[1.5rem] sm:rounded-[1.8rem] flex items-center justify-center shadow-xl shadow-pink-200 shrink-0"
         >
-          <Plus size={32} />
+          <Plus size={24} />
         </motion.button>
       </div>
-
-      <AnimatePresence>
-        {showForm && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
-            <form onSubmit={handleAddEntry} className="glass-card p-10 rounded-[3rem] space-y-6 shadow-2xl bg-gradient-to-br from-white to-pink-50/20">
-              <div className="space-y-2 text-center pb-4 border-b border-gray-100">
-                <h3 className="text-2xl font-black text-gray-800">New Memory</h3>
-                <p className="text-xs text-gray-400 font-bold uppercase tracking-widest">Share a piece of your heart</p>
-              </div>
-
-              <div className="space-y-4">
-                <input
-                  type="text"
-                  placeholder="Capture this moment with a title..."
-                  value={newEntry.title}
-                  onChange={(e) => setNewEntry({ ...newEntry, title: e.target.value })}
-                  className="w-full p-6 bg-white/40 border border-white/60 rounded-2xl outline-none focus:bg-white transition-all text-xl font-bold placeholder:text-gray-200"
-                  required
-                />
-                <textarea
-                  placeholder="Tell our story..."
-                  value={newEntry.content}
-                  onChange={(e) => setNewEntry({ ...newEntry, content: e.target.value })}
-                  className="w-full p-6 bg-white/40 border border-white/60 rounded-2xl outline-none focus:bg-white transition-all min-h-[180px] text-lg leading-relaxed placeholder:text-gray-200"
-                  required
-                />
-              </div>
-
-              <div className="flex gap-4 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="flex-1 py-5 text-gray-400 font-black uppercase tracking-widest text-xs hover:text-gray-600 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="flex-[2] py-5 bg-gradient-to-br from-[var(--color-primary)] to-[#c68b87] text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl shadow-pink-100 disabled:opacity-50"
-                >
-                  {isSaving ? "Safeguarding..." : "Preserve Memory"}
-                </button>
-              </div>
-            </form>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <div className="space-y-8">
         {filteredEntries.length === 0 ? (
@@ -186,9 +133,9 @@ export default function Journal({ user }: { user: string }) {
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className="glass-card p-10 rounded-[3.5rem] relative group hover:shadow-2xl hover:scale-[1.01] transition-all duration-700"
+              className="glass-card p-5 sm:p-10 rounded-[2rem] sm:rounded-[3.5rem] relative group hover:shadow-2xl hover:scale-[1.01] transition-all duration-700"
             >
-              <div className="absolute top-10 right-5 flex gap-2">
+              <div className="absolute top-4 right-4 sm:top-10 sm:right-5 flex gap-2">
                 {entry.author === user && editingId !== entry._id && (
                   <motion.button
                     whileHover={{ scale: 1.1 }}
@@ -338,6 +285,72 @@ export default function Journal({ user }: { user: string }) {
           ))
         )}
       </div>
+
+      {/* New Memory Modal */}
+      <AnimatePresence>
+        {showForm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-sm flex items-end justify-center p-4"
+            onClick={(e) => e.target === e.currentTarget && setShowForm(false)}
+          >
+            <motion.div
+              initial={{ y: 80, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 80, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              className="glass-card rounded-[3rem] p-8 w-full max-w-md space-y-6 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-pink-400">New Memory</p>
+                  <h3 className="text-2xl font-black tracking-tighter text-gray-800 mt-0.5">Share your heart</h3>
+                </div>
+                <button
+                  onClick={() => setShowForm(false)}
+                  className="p-2 rounded-xl hover:bg-gray-100 text-gray-400 transition-colors shrink-0"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <form onSubmit={handleAddEntry} className="space-y-4">
+                <input
+                  type="text"
+                  placeholder="Give this memory a title..."
+                  value={newEntry.title}
+                  onChange={(e) => setNewEntry({ ...newEntry, title: e.target.value })}
+                  className="w-full px-4 py-3.5 bg-white/60 border-2 border-transparent focus:border-pink-200 rounded-2xl outline-none transition-colors text-base font-bold placeholder:text-gray-300 text-gray-800"
+                  required
+                  autoFocus
+                />
+                <textarea
+                  placeholder="Tell our story..."
+                  value={newEntry.content}
+                  onChange={(e) => setNewEntry({ ...newEntry, content: e.target.value })}
+                  rows={6}
+                  className="w-full px-4 py-3.5 bg-white/60 border-2 border-transparent focus:border-pink-200 rounded-2xl outline-none transition-colors text-base leading-relaxed placeholder:text-gray-300 text-gray-700 resize-none"
+                  required
+                />
+
+                <button
+                  type="submit"
+                  disabled={isSaving || !newEntry.title || !newEntry.content}
+                  className="w-full py-4 bg-gradient-to-br from-[var(--color-primary)] to-[#c68b87] text-white rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl shadow-pink-100 disabled:opacity-50 flex items-center justify-center gap-2 transition-opacity"
+                >
+                  {isSaving ? (
+                    <div className="w-5 h-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <><Heart size={16} fill="currentColor" /> Preserve Memory</>
+                  )}
+                </button>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

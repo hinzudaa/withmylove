@@ -184,7 +184,7 @@ export default function MovieList() {
           <Film size={14} className="text-pink-300" />
           <span className="text-[10px] font-black uppercase tracking-[0.3em] text-pink-300">Watch List</span>
         </div>
-        <h1 className="text-5xl font-black tracking-tighter text-gray-800">Movies</h1>
+        <h1 className="text-4xl sm:text-5xl font-black tracking-tighter text-gray-800">Movies</h1>
       </motion.div>
 
       {/* Stats */}

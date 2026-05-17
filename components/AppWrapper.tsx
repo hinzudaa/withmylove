@@ -42,7 +42,7 @@ export default function AppWrapper({ children }: { children: React.ReactNode }) 
   return (
     <div className="relative min-h-screen pb-32 bg-mesh selection:bg-pink-100">
       {/* Header */}
-      <header className="p-8 pb-4 flex justify-between items-center max-w-4xl mx-auto sticky top-0 z-[60] backdrop-blur-md bg-white/5">
+      <header className="px-4 sm:px-8 py-4 flex justify-between items-center max-w-4xl mx-auto sticky top-0 z-[60] backdrop-blur-md bg-white/5">
         <Link href="/" className="flex items-center gap-4 cursor-pointer group">
           <motion.div
             whileHover={{ scale: 1.1, rotate: 15 }}
@@ -67,7 +67,7 @@ export default function AppWrapper({ children }: { children: React.ReactNode }) 
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-6">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6">
         <AnimatePresence mode="wait">
           <motion.div
             key={pathname}
