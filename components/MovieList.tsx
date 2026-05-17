@@ -166,15 +166,17 @@ export default function MovieList() {
   }
 
   const watchedCount = movies.filter((m) => m.watched).length;
+
+  function movieAvg(movie: Movie): number | null {
+    const vals = [movie.ratings.tushig, movie.ratings.anujin].filter((v): v is number => v !== null);
+    if (vals.length === 0) return null;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  }
+
   const avgRating = (() => {
-    const rated = movies.flatMap((m) => {
-      const r = [];
-      if (m.ratings.tushig !== null) r.push(m.ratings.tushig);
-      if (m.ratings.anujin !== null) r.push(m.ratings.anujin);
-      return r;
-    });
-    if (rated.length === 0) return null;
-    return (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1);
+    const avgs = movies.map(movieAvg).filter((v): v is number => v !== null);
+    if (avgs.length === 0) return null;
+    return (avgs.reduce((a, b) => a + b, 0) / avgs.length).toFixed(1);
   })();
 
   return (
@@ -250,6 +252,8 @@ export default function MovieList() {
             const partnerRating = user === "anujin" ? movie.ratings.tushig : movie.ratings.anujin;
             const partnerLabel = user === "anujin" ? "T" : "A";
             const myLabel = user === "anujin" ? "A" : "T";
+            const avg = movieAvg(movie);
+            const avgColor = avg === null ? "text-gray-300" : avg >= 8 ? "text-emerald-500" : avg >= 6 ? "text-amber-500" : avg >= 4 ? "text-orange-400" : "text-rose-400";
             return (
               <motion.div
                 key={movie._id}
@@ -258,9 +262,10 @@ export default function MovieList() {
                 transition={{ delay: i * 0.04 }}
                 className={cn(
                   "glass-card rounded-[2rem] p-4 space-y-3",
-                  movie.watched && "opacity-80"
+                  movie.watched && "opacity-75"
                 )}
               >
+                {/* Title row */}
                 <div className="flex items-start gap-3">
                   <button
                     onClick={() => handleWatch(movie)}
@@ -281,6 +286,13 @@ export default function MovieList() {
                       Added by {movie.addedBy} · {format(new Date(movie.createdAt), "MMM d")}
                       {movie.watched && movie.watchedAt && ` · Watched ${format(new Date(movie.watchedAt), "MMM d")}`}
                     </p>
+                  </div>
+                  {/* Per-movie avg badge */}
+                  <div className="flex flex-col items-center shrink-0">
+                    <span className={cn("text-xl font-black leading-none", avgColor)}>
+                      {avg !== null ? avg % 1 === 0 ? avg.toFixed(0) : avg.toFixed(1) : "—"}
+                    </span>
+                    <span className="text-[9px] font-bold text-gray-300 uppercase tracking-wide">avg</span>
                   </div>
                   <button
                     onClick={() => handleDelete(movie._id)}
