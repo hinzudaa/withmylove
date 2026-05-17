@@ -37,6 +37,7 @@ function RatingBar({ value }: { value: number | null }) {
       <div className="w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden">
         <div className={cn("h-full rounded-full transition-all", color)} style={{ width: `${(value / 10) * 100}%` }} />
       </div>
+      <Star size={10} className="text-pink-600" />
       <span className="text-[11px] font-black text-gray-600">{value}</span>
     </div>
   );
