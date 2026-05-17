@@ -223,6 +223,7 @@ function CalendarDay({
 export default function PeriodTracker() {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [showLogModal, setShowLogModal] = useState<"period" | "symptoms" | null>(null);
+  const [selectedCycle, setSelectedCycle] = useState<PeriodCycle | null>(null);
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
   const [selectedFlow, setSelectedFlow] = useState<string>("medium");
   const [dailyFlow, setDailyFlow] = useState<string>("");
@@ -597,47 +598,6 @@ export default function PeriodTracker() {
         </motion.div>
       )}
 
-      {/* Today's Log */}
-      {(todaySymptoms.length > 0 || todayNote || todayDailyFlow) && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="glass-card rounded-[2.5rem] p-6 space-y-3"
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <FileText size={14} className="text-rose-300" />
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-400">Today&apos;s Log</p>
-            </div>
-            {todayDailyFlow && (
-              <span className="text-[10px] font-black px-2 py-1 bg-rose-50 text-rose-500 rounded-full border border-rose-100">
-                {FLOW_LABELS[todayDailyFlow]} flow
-              </span>
-            )}
-          </div>
-
-          {todaySymptoms.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {todaySymptoms.map((id) => {
-                const s = SYMPTOMS.find((s) => s.id === id);
-                return s ? (
-                  <span key={id} className="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-50 rounded-full text-xs font-bold text-rose-600 border border-rose-100">
-                    {s.emoji} {s.label}
-                  </span>
-                ) : null;
-              })}
-            </div>
-          )}
-
-          {todayNote && (
-            <p className="text-sm text-gray-500 font-medium leading-relaxed border-t border-gray-50 pt-3">
-              {todayNote}
-            </p>
-          )}
-        </motion.div>
-      )}
-
       {/* Cycle History */}
       {cycles.length > 0 && (
         <motion.div
@@ -678,7 +638,8 @@ export default function PeriodTracker() {
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.35 + i * 0.05 }}
-                  className="glass-card rounded-[2rem] p-4 space-y-3"
+                  className="glass-card rounded-[2rem] p-4 space-y-3 cursor-pointer active:scale-[0.98] transition-transform"
+                  onClick={() => setSelectedCycle(cycle)}
                 >
                   <div className="flex items-center gap-3">
                     <div className={cn(
@@ -699,10 +660,12 @@ export default function PeriodTracker() {
                         {periodDays ? `${periodDays}d period` : "In progress"} · {FLOW_LABELS[cycle.flow]}
                       </p>
                     </div>
-                    {isActive && (
+                    {isActive ? (
                       <span className="text-[9px] font-black uppercase tracking-wider px-2 py-1 bg-rose-100 text-rose-500 rounded-full border border-rose-200 shrink-0">
                         Active
                       </span>
+                    ) : (
+                      <ChevronRight size={16} className="text-gray-300 shrink-0" />
                     )}
                   </div>
 
@@ -902,6 +865,96 @@ export default function PeriodTracker() {
             </motion.div>
           </motion.div>
         )}
+
+        {/* Cycle Logs Modal */}
+        {selectedCycle && (() => {
+          const cycleStart = new Date(selectedCycle.startDate);
+          const cycleEnd = selectedCycle.endDate ? new Date(selectedCycle.endDate) : null;
+          const periodDays = cycleEnd ? differenceInDays(cycleEnd, cycleStart) + 1 : null;
+          const logs = [...selectedCycle.symptoms].sort(
+            (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+          );
+          return (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[100] bg-black/30 backdrop-blur-sm flex items-end justify-center p-4"
+              onClick={(e) => e.target === e.currentTarget && setSelectedCycle(null)}
+            >
+              <motion.div
+                initial={{ y: 80, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 80, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                className="glass-card rounded-[3rem] p-8 w-full max-w-md space-y-5 max-h-[85vh] flex flex-col"
+              >
+                {/* Modal header */}
+                <div className="flex justify-between items-start shrink-0">
+                  <div>
+                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-400">Daily Logs</p>
+                    <h3 className="text-xl font-black tracking-tighter text-gray-800 mt-0.5">
+                      {format(cycleStart, "MMM d")}
+                      {cycleEnd ? ` — ${format(cycleEnd, "MMM d")}` : " — ongoing"}
+                    </h3>
+                    <p className="text-[11px] text-gray-400 font-bold mt-0.5">
+                      {periodDays ? `${periodDays}d` : "In progress"} · {FLOW_LABELS[selectedCycle.flow]}
+                    </p>
+                  </div>
+                  <button onClick={() => setSelectedCycle(null)} className="p-2 rounded-xl hover:bg-gray-100 text-gray-400">
+                    <X size={20} />
+                  </button>
+                </div>
+
+                {/* Log entries */}
+                <div className="overflow-y-auto flex-1 space-y-3 pr-1">
+                  {logs.length === 0 ? (
+                    <div className="text-center py-10">
+                      <p className="text-4xl mb-3">📭</p>
+                      <p className="text-sm font-bold text-gray-400">No logs for this cycle</p>
+                    </div>
+                  ) : logs.map((entry) => {
+                    const entryDate = startOfDay(new Date(entry.date));
+                    const isToday = isSameDay(entryDate, today);
+                    return (
+                      <div key={entry.date} className="bg-white/60 rounded-[1.5rem] p-4 space-y-2.5 border border-gray-50">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-black text-gray-700">
+                            {isToday ? "Today" : format(entryDate, "EEE, MMM d")}
+                          </span>
+                          {entry.flow && (
+                            <span className="text-[10px] font-black px-2 py-1 bg-rose-50 text-rose-500 rounded-full border border-rose-100">
+                              {FLOW_LABELS[entry.flow]} flow
+                            </span>
+                          )}
+                        </div>
+
+                        {entry.types.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {entry.types.map((id: string) => {
+                              const s = SYMPTOMS.find((s) => s.id === id);
+                              return s ? (
+                                <span key={id} className="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-50 rounded-full text-xs font-bold text-rose-600 border border-rose-100">
+                                  {s.emoji} {s.label}
+                                </span>
+                              ) : null;
+                            })}
+                          </div>
+                        )}
+
+                        {entry.note && (
+                          <p className="text-xs text-gray-500 font-medium leading-relaxed border-t border-gray-100 pt-2">
+                            {entry.note}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
       </AnimatePresence>
     </div>
   );
