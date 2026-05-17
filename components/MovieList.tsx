@@ -31,7 +31,7 @@ const fetcher = (url: string) => fetch(url).then((r) => r.json());
 function RatingBar({ value }: { value: number | null }) {
   if (value === null) return <span className="text-[10px] font-bold text-gray-300">—</span>;
   const color =
-    value >= 8 ? "bg-emerald-400" : value >= 6 ? "bg-amber-400" : value >= 4 ? "bg-orange-400" : "bg-rose-400";
+    value >= 0 ? "bg-pink-300" : "bg-pink-500"
   return (
     <div className="flex items-center gap-1.5">
       <div className="w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden">
@@ -180,9 +180,9 @@ export default function MovieList() {
     <div className="flex flex-col gap-8 py-10 pb-36 max-w-lg mx-auto">
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-center space-y-3">
-        <div className="inline-flex items-center gap-2 px-4 py-2 bg-violet-50 rounded-full border border-violet-100">
-          <Film size={14} className="text-violet-400" />
-          <span className="text-[10px] font-black uppercase tracking-[0.3em] text-violet-400">Watch List</span>
+        <div className="inline-flex items-center gap-2 px-4 py-2 bg-pink-50 rounded-full border border-pink-100">
+          <Film size={14} className="text-pink-300" />
+          <span className="text-[10px] font-black uppercase tracking-[0.3em] text-pink-300">Watch List</span>
         </div>
         <h1 className="text-5xl font-black tracking-tighter text-gray-800">Movies</h1>
       </motion.div>
@@ -207,7 +207,7 @@ export default function MovieList() {
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="flex gap-3">
         <button
           onClick={() => setShowAdd(true)}
-          className="btn-primary text-sm py-3 px-5 flex items-center gap-2 shrink-0"
+          className="bg-pink-300 rounded-full text-white font-bold py-3 px-5 flex items-center gap-2 shrink-0"
         >
           <Plus size={16} />
           Add Movie
@@ -220,8 +220,8 @@ export default function MovieList() {
               className={cn(
                 "flex-1 py-3 rounded-[1.5rem] text-xs font-black uppercase tracking-wider transition-all border-2 whitespace-nowrap",
                 filter === f
-                  ? "bg-violet-400 text-white border-violet-400 shadow-md"
-                  : "bg-white/60 text-gray-400 border-transparent hover:border-violet-200"
+                  ? "bg-pink-300 text-white border-pink-300 shadow-md"
+                  : "bg-white/60 text-gray-400 border-transparent hover:border-pink-200"
               )}
             >
               {f === "all" ? "All" : f === "unwatched" ? "To Watch" : "Watched"}
@@ -233,7 +233,7 @@ export default function MovieList() {
       {/* Movie list */}
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <div className="w-10 h-10 border-4 border-violet-100 border-t-violet-300 rounded-full animate-spin" />
+          <div className="w-10 h-10 border-4 border-pink-100 border-t-pink-300 rounded-full animate-spin" />
         </div>
       ) : filtered.length === 0 ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-16 space-y-4">
@@ -266,8 +266,8 @@ export default function MovieList() {
                     className={cn(
                       "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 transition-all border-2",
                       movie.watched
-                        ? "bg-emerald-100 border-emerald-200 text-emerald-500"
-                        : "bg-gray-50 border-gray-100 text-gray-300 hover:border-violet-200"
+                        ? "bg-pink-100 border-pink-200 text-pink-500"
+                        : "bg-gray-50 border-gray-100 text-gray-300 hover:border-pink-200"
                     )}
                   >
                     {movie.watched ? <Eye size={16} /> : <EyeOff size={16} />}
@@ -303,7 +303,7 @@ export default function MovieList() {
                   </div>
                   <button
                     onClick={() => openRating(movie)}
-                    className="flex items-center gap-1.5 px-3 py-2 bg-violet-50 hover:bg-violet-100 text-violet-500 rounded-2xl transition-colors border border-violet-100"
+                    className="flex items-center gap-1.5 px-3 py-2 bg-pink-50 hover:bg-pink-100 text-pink-500 rounded-2xl transition-colors border border-pink-100"
                   >
                     <Star size={12} />
                     <span className="text-[10px] font-black">Rate</span>
@@ -333,7 +333,7 @@ export default function MovieList() {
               className="glass-card rounded-[3rem] p-8 w-full max-w-md space-y-6"
             >
               <div className="flex justify-between items-center">
-                <h3 className="text-2xl font-black tracking-tighter text-gray-800">Add Movie</h3>
+                <h3 className="text-2xl font-black tracking-tighter text-pink-300">Add Movie</h3>
                 <button onClick={() => setShowAdd(false)} className="p-2 rounded-xl hover:bg-gray-100 text-gray-400">
                   <X size={20} />
                 </button>
@@ -380,7 +380,7 @@ export default function MovieList() {
             >
               <div className="flex justify-between items-center">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-violet-400">Rate this movie</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-pink-300">Rate this movie</p>
                   <h3 className="text-xl font-black tracking-tighter text-gray-800 mt-0.5">{showRating.title}</h3>
                 </div>
                 <button onClick={() => setShowRating(null)} className="p-2 rounded-xl hover:bg-gray-100 text-gray-400">
