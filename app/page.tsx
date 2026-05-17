@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { motion as m } from "framer-motion";
-import { Heart, Sparkles, MapPin, Calendar, ArrowRight, Image as ImageIcon } from "lucide-react";
+import { Heart, Sparkles, Calendar, ArrowRight, Image as ImageIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
@@ -60,15 +60,6 @@ export default function Home() {
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
           <div className="absolute bottom-10 left-10 right-10 space-y-4">
-            <m.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.3 }}
-              className="flex items-center gap-2 text-white/70 text-[10px] font-black uppercase tracking-[0.3em]"
-            >
-              <MapPin size={12} className="text-[var(--color-primary)]" />
-              <span>Our Secret Paradise</span>
-            </m.div>
             <h3 className="text-4xl font-black text-white leading-tight">Every moment is a <span className="text-[var(--color-primary)]">treasure</span>.</h3>
 
             <div className="flex items-center gap-4 pt-4 border-t border-white/10">

@@ -97,6 +97,18 @@ const PushSubSchema = new Schema({
   subscription: { type: Object, required: true },
 }, { timestamps: true });
 
+const MovieSchema = new Schema({
+  title: { type: String, required: true },
+  addedBy: { type: String, required: true },
+  watched: { type: Boolean, default: false },
+  watchedAt: { type: Date, default: null },
+  ratings: {
+    tushig: { type: Number, min: 0, max: 10, default: null },
+    anujin: { type: Number, min: 0, max: 10, default: null },
+  },
+  note: { type: String, default: "" },
+}, { timestamps: true });
+
 // Force remove models if they exist to refresh schema in development
 if (models.Journal) delete models.Journal;
 if (models.Mood) delete models.Mood;
@@ -106,6 +118,7 @@ if (models.Location) delete models.Location;
 if (models.LocationHistory) delete models.LocationHistory;
 if (models.Place) delete models.Place;
 if (models.PushSub) delete models.PushSub;
+if (models.Movie) delete models.Movie;
 
 export const Journal = models.Journal || model("Journal", JournalSchema);
 export const Mood = model("Mood", MoodSchema);
@@ -118,3 +131,4 @@ export const Location = model("Location", LocationSchema);
 export const LocationHistory = model("LocationHistory", LocationHistorySchema);
 export const Place = model("Place", PlaceSchema);
 export const PushSub = model("PushSub", PushSubSchema);
+export const Movie = model("Movie", MovieSchema);

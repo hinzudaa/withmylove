@@ -646,44 +646,94 @@ export default function PeriodTracker() {
           transition={{ delay: 0.35 }}
           className="space-y-4"
         >
-          <div className="flex items-center gap-2">
-            <Heart size={14} className="text-rose-300" />
-            <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-400">Cycle History</h3>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Heart size={14} className="text-rose-300" />
+              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-rose-400">Cycle History</h3>
+            </div>
+            <span className="text-[10px] font-bold text-gray-400">{cycles.length} total</span>
           </div>
           <div className="space-y-3">
-            {cycles.slice(0, 6).map((cycle, i) => {
+            {cycles.slice(0, 8).map((cycle, i) => {
               const start = new Date(cycle.startDate);
               const end = cycle.endDate ? new Date(cycle.endDate) : null;
-              const duration = end ? differenceInDays(end, start) + 1 : null;
+              const periodDays = end ? differenceInDays(end, start) + 1 : null;
               const isActive = !cycle.endDate;
+              const cycleNum = cycles.length - i;
+
+              // Cycle length = days from this start to next cycle's start
+              const nextCycle = cycles[i + 1];
+              const cycleLength = nextCycle
+                ? differenceInDays(start, new Date(nextCycle.startDate))
+                : null;
+
+              const symptomDays = cycle.symptoms.length;
+              const currentYear = new Date().getFullYear();
+              const startYear = start.getFullYear();
+              const dateFormat = startYear !== currentYear ? "MMM d, yyyy" : "MMM d";
+
               return (
                 <motion.div
                   key={cycle._id}
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.35 + i * 0.05 }}
-                  className="glass-card rounded-[2rem] p-4 flex items-center gap-4"
+                  className="glass-card rounded-[2rem] p-4 space-y-3"
                 >
-                  <div className={cn(
-                    "w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-sm shrink-0",
-                    isActive ? "bg-rose-100" : "bg-gray-50"
-                  )}>
-                    {isActive ? "🩸" : "✅"}
+                  <div className="flex items-center gap-3">
+                    <div className={cn(
+                      "w-10 h-10 rounded-2xl flex items-center justify-center text-lg shadow-sm shrink-0",
+                      isActive ? "bg-rose-100" : "bg-gray-50"
+                    )}>
+                      {isActive ? "🩸" : "✅"}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="font-black text-gray-800 text-sm">
+                          {format(start, dateFormat)}
+                          {end ? ` — ${format(end, "MMM d")}` : " — ongoing"}
+                        </p>
+                        <span className="text-[9px] font-black text-gray-300">#{cycleNum}</span>
+                      </div>
+                      <p className="text-[11px] text-gray-400 font-bold mt-0.5">
+                        {periodDays ? `${periodDays}d period` : "In progress"} · {FLOW_LABELS[cycle.flow]}
+                      </p>
+                    </div>
+                    {isActive && (
+                      <span className="text-[9px] font-black uppercase tracking-wider px-2 py-1 bg-rose-100 text-rose-500 rounded-full border border-rose-200 shrink-0">
+                        Active
+                      </span>
+                    )}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-black text-gray-800 text-sm">
-                      {format(start, "MMM d")}
-                      {end ? ` — ${format(end, "MMM d")}` : " — ongoing"}
-                    </p>
-                    <p className="text-[11px] text-gray-400 font-bold mt-0.5">
-                      {duration ? `${duration} days` : "In progress"} · {FLOW_LABELS[cycle.flow]}
-                    </p>
+
+                  {/* Detail row */}
+                  <div className="flex gap-2 flex-wrap">
+                    {cycleLength && (
+                      <div className="flex items-center gap-1 px-2.5 py-1 bg-sky-50 rounded-full">
+                        <span className="text-[10px] font-black text-sky-500">{cycleLength}d cycle</span>
+                      </div>
+                    )}
+                    {symptomDays > 0 && (
+                      <div className="flex items-center gap-1 px-2.5 py-1 bg-rose-50 rounded-full">
+                        <span className="text-[10px] font-black text-rose-400">{symptomDays} symptom log{symptomDays > 1 ? "s" : ""}</span>
+                      </div>
+                    )}
+                    {periodDays && cycleLength && (
+                      <div className="flex-1 min-w-full mt-1">
+                        <div className="flex items-center gap-2">
+                          <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-rose-300 to-rose-400 rounded-full"
+                              style={{ width: `${Math.min(100, (periodDays / cycleLength) * 100)}%` }}
+                            />
+                          </div>
+                          <span className="text-[9px] font-black text-gray-300 shrink-0">
+                            {periodDays}/{cycleLength}d
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                  {isActive && (
-                    <span className="text-[9px] font-black uppercase tracking-wider px-2 py-1 bg-rose-100 text-rose-500 rounded-full border border-rose-200 shrink-0">
-                      Active
-                    </span>
-                  )}
                 </motion.div>
               );
             })}
