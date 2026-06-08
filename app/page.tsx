@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 
-const START_DATE = new Date("2026-03-07T00:00:00");
+const START_DATE = new Date("2026-03-22T00:00:00");
 const TARGET_DATE = new Date("2026-08-06");
 
 export default function Home() {
@@ -65,7 +65,7 @@ export default function Home() {
             <div className="flex items-center gap-4 pt-4 border-t border-white/10">
               <div className="flex flex-col">
                 <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Since</span>
-                <span className="text-sm font-bold text-white">Mar 7, 2026</span>
+                <span className="text-sm font-bold text-white">Mar 22, 2026</span>
               </div>
               <div className="h-8 w-px bg-white/10" />
               <div className="flex flex-col">
